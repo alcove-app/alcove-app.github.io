@@ -128,8 +128,13 @@
   // ---------- 瀏覽器書籤檔（Netscape 格式：Chrome／Firefox／Safari／Edge 都能匯入）----------
   function toBookmarkHtml(items, { title = 'Bookmarks', now = Date.now() } = {}) {
     const ts = Math.floor(now / 1000);
-    const li = items.filter((i) => isHttp(i.url)).map((i) => `        <DT><A HREF="${xmlEsc(i.url)}" ADD_DATE="${Math.floor((i.addedAt || now) / 1000)}">${xmlEsc(i.title || i.url)}</A>`).join('\n');
-    return `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<!-- This is an automatically generated file. It will be read and overwritten. DO NOT EDIT! -->\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n    <DT><H3 ADD_DATE="${ts}">${xmlEsc(title)}</H3>\n    <DL><p>\n${li}\n    </DL><p>\n</DL><p>\n`;
+    const a = (i, pad) => `${pad}<DT><A HREF="${xmlEsc(i.url)}" ADD_DATE="${Math.floor((i.addedAt || now) / 1000)}">${xmlEsc(i.title || i.url)}</A>`;
+    const ok = items.filter((i) => isHttp(i.url));
+    const li = ok.filter((i) => !i.folder).map((i) => a(i, '        ')).join('\n');
+    const by = new Map(); // i.folder：項目原本所在的資料夾名稱，匯入後每個資料夾名稱變成一個同名資料夾
+    for (const i of ok) if (i.folder) (by.get(i.folder) || by.set(i.folder, []).get(i.folder)).push(i);
+    const sub = [...by].map(([name, list]) => `        <DT><H3 ADD_DATE="${ts}">${xmlEsc(name)}</H3>\n        <DL><p>\n${list.map((i) => a(i, '            ')).join('\n')}\n        </DL><p>`).join('\n');
+    return `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<!-- This is an automatically generated file. It will be read and overwritten. DO NOT EDIT! -->\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n    <DT><H3 ADD_DATE="${ts}">${xmlEsc(title)}</H3>\n    <DL><p>\n${[li, sub].filter(Boolean).join('\n')}\n    </DL><p>\n</DL><p>\n`;
   }
 
   // ---------- 搜尋關鍵字：每筆一行，方便貼到搜尋引擎找回遺失的片源 ----------

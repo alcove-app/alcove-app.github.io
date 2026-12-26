@@ -45,12 +45,16 @@
     $('out').replaceChildren(ul);
   }
 
-  function fail() {
+  function fail(error) {
     current = null; rows = [];
     $('bar').hidden = true;
     $('title').textContent = T.title;
     $('sub').textContent = '';
-    const d = document.createElement('div'); d.className = 'err'; d.textContent = T.empty;
+    const d = document.createElement('div'); d.className = 'err';
+    d.textContent = error?.code === 'URL_TOO_LONG'
+      ? (L === 'zh' ? `第 ${error.itemIndex} 筆的網址或封面網址超過 ${error.limit} 個字元，請向分享者索取修正後的連結。`
+        : `The URL or cover URL for item ${error.itemIndex} exceeds ${error.limit} characters. Ask the sender for a corrected link.`)
+      : T.empty;
     $('out').replaceChildren(d);
   }
 
